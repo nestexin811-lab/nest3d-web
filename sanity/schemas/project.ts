@@ -1,0 +1,35 @@
+import { defineField, defineType } from "sanity";
+import { imageField, slugField } from "./helpers";
+
+export default defineType({
+  name: "project",
+  title: "Projects (portfolio)",
+  type: "document",
+  groups: [{ name: "main", title: "Main", default: true }, { name: "story", title: "Story" }, { name: "media", title: "Images and video" }],
+  fields: [
+    defineField({ name: "title", type: "string", group: "main", validation: (r) => r.required() }),
+    { ...slugField(), group: "main" },
+    defineField({ name: "featured", title: "Show on homepage", type: "boolean", group: "main" }),
+    defineField({ name: "service", type: "string", group: "main", options: { list: ["Still images", "Walkthrough", "Interactive VR", "360° tour"] } }),
+    defineField({ name: "category", title: "Category (Exterior, Interior...)", type: "string", group: "main" }),
+    defineField({ name: "sector", title: "Sector (Residential tower, Villa...)", type: "string", group: "main" }),
+    defineField({ name: "city", type: "string", group: "main" }),
+    defineField({ name: "country", type: "string", group: "main" }),
+    defineField({ name: "summary", title: "One-line summary", type: "text", rows: 2, group: "main" }),
+    defineField({ name: "client", type: "string", group: "story" }),
+    defineField({ name: "servicesDelivered", type: "string", group: "story" }),
+    defineField({ name: "deliveredIn", type: "string", group: "story" }),
+    defineField({ name: "brief", title: "The brief", type: "text", rows: 3, group: "story" }),
+    defineField({ name: "challenge", title: "The challenge", type: "text", rows: 3, group: "story" }),
+    defineField({ name: "approach", title: "Our approach", type: "text", rows: 3, group: "story" }),
+    defineField({ name: "results", type: "array", group: "story", of: [{ type: "object", fields: [{ name: "value", type: "string" }, { name: "label", type: "string" }] }] }),
+    defineField({ name: "quote", title: "Client quote", type: "object", group: "story", fields: [{ name: "text", type: "text", rows: 3 }, { name: "name", type: "string" }, { name: "role", type: "string" }] }),
+    { ...imageField("heroImage", "Main image"), group: "media" },
+    { ...imageField("beforeImage", "Before (CAD or sketch)"), group: "media" },
+    { ...imageField("afterImage", "After (final render)"), group: "media" },
+    defineField({ name: "gallery", type: "array", group: "media", of: [imageField("img", "Image")], options: { layout: "grid" } }),
+    defineField({ name: "videoUrl", title: "Walkthrough video URL (YouTube, Vimeo or MP4)", type: "url", group: "media" }),
+    defineField({ name: "orderRank", title: "Sort order", type: "number", group: "main" }),
+  ],
+  preview: { select: { title: "title", subtitle: "city", media: "heroImage" } },
+});
