@@ -7,7 +7,7 @@ import { SITE_URL } from "@/lib/site";
 export const revalidate = 60;
 export const metadata: Metadata = {
   title: "3D rendering services: still images, walkthroughs, VR and 360° tours",
-  description: "Photoreal exterior and interior 3D renders, walkthrough animations, Interactive VR sales tools built in Unreal Engine, and 360° virtual tours, made in-house by Nest3D.",
+  description: "Photoreal exterior and interior 3D renders, walkthrough animations, interactive VR sales experiences, and 360° virtual tours, made in-house by Nest3D.",
   alternates: { canonical: "/services" },
 };
 

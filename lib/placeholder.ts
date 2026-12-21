@@ -57,9 +57,9 @@ export const services: Service[] = [
     slug: "interactive-vr-sales-tool",
     number: "03",
     title: "Interactive VR sales tool",
-    short: "Buyers walk through the flat in real time and change finishes as they go. Built in Unreal Engine.",
+    short: "Buyers walk through the flat in real time and change finishes as they go.",
     description:
-      "A real-time 3D model built in Unreal Engine that buyers walk through on a VR headset, a big screen or in the browser, changing finishes as they go.",
+      "A real-time 3D model that buyers walk through on a VR headset, a big screen or in the browser, changing finishes as they go.",
     bullets: ["Headset, big screen and web", "Live finish and furniture options", "Real views from every floor", "Built for site offices and expos"],
     turnaround: "Typical turnaround: [X] working days · From [PRICE]",
     ctaLabel: "Explore the VR sales tool",

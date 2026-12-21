@@ -7,8 +7,8 @@ import { getSettings } from "@/lib/content";
 
 export const revalidate = 60;
 export const metadata: Metadata = {
-  title: "Interactive VR sales tool for real estate (Unreal Engine)",
-  description: "An interactive 3D model of your project that buyers walk through on a VR headset, big screen or browser, changing finishes live. Built in Unreal Engine by Nest3D. Try the live demo.",
+  title: "Interactive VR sales tool for real estate",
+  description: "An interactive 3D model of your project that buyers walk through on a VR headset, big screen or browser, changing finishes live. Built by Nest3D. Try the live demo.",
   alternates: { canonical: "/interactive-vr" },
 };
 
@@ -40,8 +40,8 @@ export default async function InteractiveVrPage() {
             <p className="small muted mt-8">Runs in your browser or VR headset, no sign-up.</p>
             <div className="mt-16"><Embed360 src={s.demo360Url} title="360° bungalow tour" /></div>
             <hr style={{ border: 0, borderTop: "1px solid var(--slate)", margin: "28px 0" }} />
-            <h2 className="h4">Full Unreal version: 3-minute live demo</h2>
-            <p className="small muted mt-8 mb-16" style={{ marginBottom: 16 }}>Runs our real Unreal Engine project on a cloud computer and streams it to you. Enter your email to start; sessions end after 3 minutes.</p>
+            <h2 className="h4">Full interactive experience: 3-minute live demo</h2>
+            <p className="small muted mt-8 mb-16" style={{ marginBottom: 16 }}>Runs our full interactive project on a cloud computer and streams it to you. Enter your email to start; sessions end after 3 minutes.</p>
             <LiveDemoForm />
             <p className="small muted mt-16">Want the full version? <Link href={s.bookCallUrl} className="link">Book a guided demo on a call.</Link></p>
           </div>

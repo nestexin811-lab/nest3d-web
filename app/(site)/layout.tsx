@@ -27,7 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           email: s.email,
           telephone: `+${s.whatsapp}`,
           areaServed: ["IN", "US", "GB", "AE", "AU", "CA"],
-          knowsAbout: ["3D architectural rendering", "Walkthrough animation", "Interactive VR sales tool", "360° virtual tours", "Unreal Engine"],
+          knowsAbout: ["3D architectural rendering", "Walkthrough animation", "Interactive VR sales tool", "360° virtual tours", "Real-time 3D experiences"],
           address: s.offices.map((o) => ({ "@type": "PostalAddress", streetAddress: o.address, addressRegion: "Gujarat", addressCountry: "IN" })),
         }}
       />

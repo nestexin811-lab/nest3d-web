@@ -60,12 +60,12 @@ export default async function AboutPage() {
       <section className="section dark">
         <div className="wrap split">
           <div><span className="eyebrow">Tools we use</span><h2 className="h2">Industry-standard software, studio-grade hardware</h2></div>
-          <p className="lead muted">3ds Max · Corona · V-Ray · Unreal Engine · Lumion · SketchUp · Revit · AutoCAD · Photoshop · After Effects · [confirm list]</p>
+          <p className="lead muted">3ds Max · Corona · V-Ray · Lumion · SketchUp · Revit · AutoCAD · Photoshop · After Effects · [confirm list]</p>
         </div>
       </section>
       <section id="careers" className="section" style={{ scrollMarginTop: 80 }}>
         <div className="wrap split">
-          <div><span className="eyebrow">Careers</span><h2 className="h2">Join the studio</h2><p className="muted mt-16">We hire 3D artists, Unreal developers and project managers in Gandhinagar and Mehsana.</p></div>
+          <div><span className="eyebrow">Careers</span><h2 className="h2">Join the studio</h2><p className="muted mt-16">We hire 3D artists, real-time 3D developers and project managers in Gandhinagar and Mehsana.</p></div>
           <div><a href={`mailto:${s.email}?subject=Job%20application`} className="btn btn-secondary">See open roles</a></div>
         </div>
       </section>

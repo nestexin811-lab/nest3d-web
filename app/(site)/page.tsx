@@ -78,7 +78,7 @@ export default async function Home() {
       {/* See it live */}
       <section className="section">
         <div className="wrap">
-          <SectionHead eyebrow="See it live" title="Try our work right here" text="No download, no app. A real 360° tour and our Unreal Interactive demo, inside the page." />
+          <SectionHead eyebrow="See it live" title="Try our work right here" text="No download, no app. A real 360° tour and our interactive experience demo, inside the page." />
           <div className="grid g2 mt-48">
             <div>
               <Embed360 src={s.demo360Url} title="360° virtual tour: Bungalows demo" />
@@ -86,9 +86,9 @@ export default async function Home() {
               <p className="muted mt-8">Our own 360° tour, running in the browser and free for every visitor. Click to load, look around every room, go full screen or use a VR headset.</p>
             </div>
             <div>
-              <VideoEmbed title="Interactive demo video (90 seconds)" label="Interactive · Unreal Engine" />
+              <VideoEmbed title="Interactive demo video (90 seconds)" label="Interactive experience" />
               <h3 className="h4 mt-24">Interactive VR sales tool: [Project name]</h3>
-              <p className="muted mt-8">Our full Unreal Engine tool. Watch the 90-second demo, or start a 3-minute live session after entering your email.</p>
+              <p className="muted mt-8">Our full interactive experience. Watch the 90-second demo, or start a 3-minute live session after entering your email.</p>
               <div className="btn-row mt-24">
                 <Link href="/interactive-vr#live-demo" className="btn btn-primary">Start live demo (3 min)</Link>
                 <Link href={s.bookCallUrl} className="btn btn-secondary">Book a guided demo</Link>
@@ -118,7 +118,7 @@ export default async function Home() {
           <div className="btn-row mt-32" style={{ alignItems: "center" }}>
             <Link href="/interactive-vr" className="btn btn-primary">See the VR sales tool</Link>
             <Link href={s.bookCallUrl} className="btn btn-secondary">Book a live demo</Link>
-            <p className="small muted">Liked the preview? The real tool runs in Unreal Engine, at full quality. Book a live demo and walk through your own project.</p>
+            <p className="small muted">Liked the preview? The full interactive experience is even richer. Book a live demo and walk through your own project.</p>
           </div>
         </div>
       </section>
