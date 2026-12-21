@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { Instrument_Serif } from "next/font/google";
 import { useEffect, useMemo, useRef, useState } from "react";
+
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
 
 /*
  * Image-based demo of the Nest3D Interactive VR sales tool, built from the
@@ -85,17 +88,18 @@ const STOPS = [
   { id: "balcony", label: "Balcony", shot: "walk-balcony", text: "Balcony with the city view" },
 ];
 
-// Auto tour: one continuous film (orbit, fly down, walk in to the balcony) made by
-// joining the clips above. Each part is about 5 s; captions follow it.
-const TOUR = [
-  "Lalji Luxuriya · towers A1 to C",
-  "Flying down to the main gate",
-  "Through the water court to the gardens",
-  "Into the double-height lobby",
-  "Up to a sample flat",
-  "Out to the balcony and the city view",
+// Showcase: the opening "Choose your view" film. It cycles through the best
+// views by itself, each with a slow camera drift (and a real camera move where
+// a clip lands on that still), like a cinematic property website.
+const SHOWS = [
+  { id: "aerial", label: "Masterplan", src: "aerial.jpg", thumb: "aerial-thumb.jpg", clip: "clip-aerial.mp4", title: "Life around the courtyard", sub: "5 towers · A1, A2, A3, B and C", drift: "in" },
+  { id: "dusk", label: "Skybridge", src: "dusk.jpg", thumb: "dusk-thumb.jpg", clip: "clip-dusk.mp4", title: "Evenings on the skybridge", sub: "Golden hour from the street", drift: "left" },
+  { id: "night", label: "By night", src: "aerial-night.jpg", thumb: "aerial-night-thumb.jpg", clip: null, title: "Lit up after dark", sub: "The whole masterplan at night", drift: "out" },
+  { id: "court", label: "Courtyard", src: "walk-court.jpg", thumb: "walk-court-thumb.jpg", clip: "walk-1.mp4", title: "A garden at the centre", sub: "Landscaped central courtyard", drift: "right" },
+  { id: "flat", label: "Sample flat", src: "flat-oak.jpg", thumb: "flat-oak-thumb.jpg", clip: "clip-flat.mp4", title: "Step inside", sub: "Sample flat · living and dining", drift: "in" },
+  { id: "balcony", label: "Balcony", src: "walk-balcony.jpg", thumb: "walk-balcony-thumb.jpg", clip: "walk-4.mp4", title: "Your new horizon", sub: "Balcony with the city view", drift: "up" },
 ];
-const TOUR_PART = 5.04;
+const SHOW_MS = 6500;
 
 const FACING = ["East", "North", "West", "South"];
 const STATUS_LABEL: Record<Status, string> = { av: "Available", hd: "On hold", bk: "Booked" };
@@ -130,10 +134,11 @@ export default function SalesToolDemo() {
   const [stop, setStop] = useState(0);
   const [walking, setWalking] = useState(false);
   const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
-  const [touring, setTouring] = useState(false);
-  const [tourT, setTourT] = useState(0);
-  const tour = useRef<HTMLVideoElement>(null);
-  const autoDone = useRef(false);
+  const [showing, setShowing] = useState(true);
+  const [slide, setSlide] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [still, setStill] = useState(false);
+  const showVids = useRef<(HTMLVideoElement | null)[]>([]);
   const walker = useRef<HTMLVideoElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const floors = useRef<HTMLDivElement>(null);
@@ -147,20 +152,29 @@ export default function SalesToolDemo() {
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
-  // Start the auto tour by itself the first time the demo scrolls into view.
+  // The showcase only runs while the demo is on screen.
   useEffect(() => {
     const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver((es) => {
-      if (es[0].isIntersecting && !autoDone.current) {
-        autoDone.current = true;
-        playTour();
-      }
-    }, { threshold: 0.6 });
+    setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (!el) return;
+    const io = new IntersectionObserver((es) => setInView(es[0].isIntersecting), { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Each view plays its camera move (if it has one), then drifts; then the next view.
+  useEffect(() => {
+    showVids.current.forEach((v, i) => {
+      if (!v) return;
+      if (i === slide && showing && inView && !still) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      } else v.pause();
+    });
+    if (!showing || !inView || still) return;
+    const t = setTimeout(() => setSlide((n) => (n + 1) % SHOWS.length), SHOW_MS);
+    return () => clearTimeout(t);
+  }, [slide, showing, inView, still]);
 
   useEffect(() => {
     if (view !== "walk") return;
@@ -206,25 +220,33 @@ export default function SalesToolDemo() {
     v.onended = () => setWalking(false);
     v.play().catch(() => { setStop(target); setWalking(false); });
   }
-  function playTour() {
-    const v = tour.current;
-    if (!v) return;
+  // Leave the showcase for the full tool, at the matching place.
+  function openTool(target: ViewId | "court" | "balcony" = "aerial") {
+    setShowing(false);
+    setStarted(true);
+    setPlaying(null);
     setPin(null);
     setTower(null);
-    v.currentTime = 0;
-    v.play().then(() => setTouring(true)).catch(() => setTouring(false));
+    if (target === "court" || target === "balcony") {
+      setView("walk");
+      setStop(target === "court" ? 1 : 4);
+      return;
+    }
+    if (target === "walk") {
+      setView("walk");
+      setStop(0);
+      return;
+    }
+    setView(target);
   }
-  // Leave the tour where it is: during the walk part, land on the nearest walk stop.
-  function endTour(finished: boolean) {
-    const v = tour.current;
-    if (!v) return;
-    v.pause();
-    setTouring(false);
-    setStarted(true);
-    const part = finished ? TOUR.length - 1 : Math.floor(v.currentTime / TOUR_PART);
-    if (part <= 0) { setView("aerial"); return; }
-    setView("walk");
-    setStop(Math.min(part - 1, STOPS.length - 1));
+  function fromSlide() {
+    const id = SHOWS[slide].id;
+    if (id === "night") { setTime("night"); openTool("aerial"); return; }
+    if (id === "dusk") { setTime("dusk"); openTool("evening"); return; }
+    if (id === "flat") { setFinish("oak"); openTool("flat"); return; }
+    if (id === "court" || id === "balcony") { openTool(id); return; }
+    setTime("day");
+    openTool("aerial");
   }
 
   function step(d: 1 | -1) {
@@ -394,28 +416,6 @@ export default function SalesToolDemo() {
           </div>
 
           <video ref={walker} className={`st-walker ${walking ? "on" : ""}`} muted playsInline aria-hidden="true" />
-          <video
-            ref={tour}
-            className={`st-walker st-tourvid ${touring ? "on" : ""}`}
-            src={`${DIR}tour.mp4`}
-            muted
-            playsInline
-            preload="metadata"
-            onTimeUpdate={(e) => setTourT(e.currentTarget.currentTime)}
-            onEnded={() => endTour(true)}
-            aria-hidden="true"
-          />
-          {touring && (
-            <div className="st-tour">
-              <p key={Math.min(Math.floor(tourT / TOUR_PART), TOUR.length - 1)} className="st-cap">
-                <span>Auto tour</span>
-                {TOUR[Math.min(Math.floor(tourT / TOUR_PART), TOUR.length - 1)]}
-              </p>
-              <div className="st-tour-bar"><i style={{ width: `${Math.min(100, (tourT / (TOUR.length * TOUR_PART)) * 100)}%` }} /></div>
-              <button className="st-skip" onClick={() => endTour(false)}>Explore it yourself</button>
-            </div>
-          )}
-
           {view === "walk" && (
             <div className="st-walk" aria-label="Walk-through">
               {/* Click the floor to walk, like the Unreal app: the lower part of the view is the floor. */}
@@ -478,15 +478,13 @@ export default function SalesToolDemo() {
 
           <div className="st-corner">
             <span className="st-live">{view === "walk" ? (stop < STOPS.length - 1 ? `${STOPS[stop].text} · click the floor to walk` : STOPS[stop].text) : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
-            {!touring && (
-              <button className="st-chip" onClick={playTour}>▶ Auto tour</button>
-            )}
+            <button className="st-chip" onClick={() => setShowing(true)}>▶ Showcase</button>
             <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
               {full ? "✕" : "⤢"}
             </button>
           </div>
 
-          {!started && !touring && (
+          {!started && !showing && (
             <button className="st-intro" onClick={start}>
               <span className="st-play" aria-hidden="true">▶</span>
               <b>Try the sales tool</b>
@@ -494,6 +492,54 @@ export default function SalesToolDemo() {
             </button>
           )}
         </div>
+
+        {showing && (
+          <div className="st-show" aria-label="Lalji Luxuriya showcase">
+            {SHOWS.map((x, i) => (
+              <div key={x.id} className={`st-sl ${i === slide ? "on" : ""}`} aria-hidden={i !== slide}>
+                <div className={`st-sl-in d-${x.drift} ${still ? "" : "go"}`}>
+                  <Image src={DIR + x.src} alt={x.title} fill sizes="(max-width: 1340px) 100vw, 1280px" priority={i === 0} />
+                  {x.clip && !still && (
+                    <video
+                      ref={(el) => { showVids.current[i] = el; }}
+                      src={DIR + x.clip}
+                      muted
+                      playsInline
+                      preload={i <= 1 ? "auto" : "metadata"}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
+            <div className="st-show-shade" aria-hidden="true" />
+            <div className="st-show-top">
+              <b className={serif.className}>LALJI LUXURIYA</b>
+              <nav aria-label="Showcase">
+                <button onClick={() => openTool("aerial")}>Residences</button>
+                <button onClick={() => openTool("walk")}>Walk-through</button>
+                <button onClick={() => openTool("flat")}>Sample flat</button>
+              </nav>
+              <a className="st-book" href={`${WA}?text=${encodeURIComponent("Hi Nest3D, I saw the Lalji Luxuriya showcase. I want one like this for my project.")}`} target="_blank" rel="noopener">Book a demo</a>
+            </div>
+            <div key={slide} className="st-show-cap">
+              <span>Lalji Luxuriya · Gujarat</span>
+              <h3 className={serif.className}>{SHOWS[slide].title}</h3>
+              <p>{SHOWS[slide].sub}</p>
+              <button onClick={fromSlide}>Explore this view in the sales tool →</button>
+            </div>
+            <div className="st-views" role="tablist" aria-label="Choose your view">
+              <strong>Choose your view</strong>
+              {SHOWS.map((x, i) => (
+                <button key={x.id} role="tab" aria-selected={i === slide} className={i === slide ? "on" : ""} onClick={() => setSlide(i)}>
+                  <Image src={DIR + x.thumb} alt="" width={96} height={54} />
+                  <span>{x.label}</span>
+                  {i === slide && showing && inView && !still && <i key={slide} style={{ animationDuration: `${SHOW_MS}ms` }} />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {tower && view === "aerial" && (
           <aside className="st-panel" aria-label={`Tower ${tower.id} details`}>
