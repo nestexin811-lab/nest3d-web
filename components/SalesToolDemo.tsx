@@ -8,7 +8,7 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "sw
 
 /*
  * Image-based demo of the Nest3D Interactive VR sales tool, built from the
- * Lalji Luxuriya renders. It copies the layout of the Unreal app (top menu,
+ * Luxuriya renders. It copies the layout of the Unreal app (top menu,
  * camera presets with fly-in moves, hotspots, tower / floor / unit picker,
  * time of day, finish switching) so visitors get a feel for the real tool
  * in the browser.
@@ -25,7 +25,7 @@ type Finish = "oak" | "marble" | "walnut";
 type Status = "av" | "hd" | "bk";
 
 const WA = "https://wa.me/919107599075";
-const DIR = "/demo/lalji/";
+const DIR = "/demo/luxuriya/";
 
 const TOWERS = [
   { id: "A1", fl: 24, ty: "3 BHK", per: 4, x: 75, y: 21 },
@@ -56,11 +56,11 @@ const FLAT_PINS = [
 
 // Every picture the demo can show, stacked and cross-faded.
 const SHOTS: { key: string; src: string; alt: string; clip?: string }[] = [
-  { key: "aerial-day", src: "aerial.jpg", alt: "Aerial view of Lalji Luxuriya towers A1, A2, A3, B and C around a central courtyard", clip: "clip-aerial.mp4" },
+  { key: "aerial-day", src: "aerial.jpg", alt: "Aerial view of Luxuriya towers A1, A2, A3, B and C around a central courtyard", clip: "clip-aerial.mp4" },
   { key: "aerial-dusk", src: "aerial-dusk.jpg", alt: "Aerial view of the towers at golden hour" },
   { key: "aerial-night", src: "aerial-night.jpg", alt: "Aerial view of the towers at night with lit windows" },
-  { key: "street", src: "day.jpg", alt: "Lalji Luxuriya towers from the main road in daylight" },
-  { key: "evening", src: "dusk.jpg", alt: "Lalji Luxuriya towers and skybridge at dusk", clip: "clip-dusk.mp4" },
+  { key: "street", src: "day.jpg", alt: "Luxuriya towers from the main road in daylight" },
+  { key: "evening", src: "dusk.jpg", alt: "Luxuriya towers and skybridge at dusk", clip: "clip-dusk.mp4" },
   { key: "flat-oak", src: "flat-oak.jpg", alt: "Sample flat living room with oak floor", clip: "clip-flat.mp4" },
   { key: "walk-gate", src: "walk-gate.jpg", alt: "Entrance plaza with a water feature and the towers behind" },
   { key: "walk-court", src: "walk-court.jpg", alt: "Landscaped courtyard between the towers" },
@@ -317,7 +317,7 @@ export default function SalesToolDemo() {
   const unitNo = tower && unit ? `${tower.id}-${floor}${String(unit).padStart(2, "0")}` : "";
   const unitStatus = tower && unit ? status(tower.id, floor, unit) : null;
   const waText = encodeURIComponent(
-    unitNo ? `Hi Nest3D, I tried the Lalji Luxuriya demo (home ${unitNo}). I want a sales tool like this for my project.` : "Hi Nest3D, I tried the Lalji Luxuriya sales tool demo. I want one for my project.",
+    unitNo ? `Hi Nest3D, I tried the Luxuriya demo (home ${unitNo}). I want a sales tool like this for my project.` : "Hi Nest3D, I tried the Luxuriya sales tool demo. I want one for my project.",
   );
   const pins = view === "aerial" ? AMENITIES : view === "flat" ? FLAT_PINS : [];
   const moving = playing === shown;
@@ -477,7 +477,7 @@ export default function SalesToolDemo() {
           )}
 
           <div className="st-corner">
-            <span className="st-live">{view === "walk" ? (stop < STOPS.length - 1 ? `${STOPS[stop].text} · click the floor to walk` : STOPS[stop].text) : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
+            <span className="st-live">{view === "walk" ? (stop < STOPS.length - 1 ? `${STOPS[stop].text} · click the floor to walk` : STOPS[stop].text) : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Luxuriya by Nest3D"}</span>
             <button className="st-chip" onClick={() => setShowing(true)}>▶ Showcase</button>
             <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
               {full ? "✕" : "⤢"}
@@ -494,7 +494,7 @@ export default function SalesToolDemo() {
         </div>
 
         {showing && (
-          <div className="st-show" aria-label="Lalji Luxuriya showcase">
+          <div className="st-show" aria-label="Luxuriya showcase">
             {SHOWS.map((x, i) => (
               <div key={x.id} className={`st-sl ${i === slide ? "on" : ""}`} aria-hidden={i !== slide}>
                 <div className={`st-sl-in d-${x.drift} ${still ? "" : "go"}`}>
@@ -520,10 +520,10 @@ export default function SalesToolDemo() {
                 <button onClick={() => openTool("walk")}>Walk-through</button>
                 <button onClick={() => openTool("flat")}>Sample flat</button>
               </nav>
-              <a className="st-book" href={`${WA}?text=${encodeURIComponent("Hi Nest3D, I saw the Lalji Luxuriya showcase. I want one like this for my project.")}`} target="_blank" rel="noopener">Book a demo</a>
+              <a className="st-book" href={`${WA}?text=${encodeURIComponent("Hi Nest3D, I saw the Luxuriya showcase. I want one like this for my project.")}`} target="_blank" rel="noopener">Book a demo</a>
             </div>
             <div key={slide} className="st-show-cap">
-              <span>Lalji Luxuriya · Gujarat</span>
+              <span>Luxuriya · Gujarat</span>
               <h3 className={serif.className}>{SHOWS[slide].title}</h3>
               <p>{SHOWS[slide].sub}</p>
               <button onClick={fromSlide}>Explore this view in the sales tool →</button>

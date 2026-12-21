@@ -269,7 +269,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Interactive sales tool demo (Lalji Luxuriya) */
+/* Interactive sales tool demo (Luxuriya) */
 .st { position: relative; width: 100%; color: var(--white); font-size: 14px; }
 .st-stage { position: relative; overflow: hidden; background: var(--graphite); border: 1px solid var(--slate); border-radius: 4px; user-select: none; }
 .st-view { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
