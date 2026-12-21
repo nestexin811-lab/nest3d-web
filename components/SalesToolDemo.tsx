@@ -5,17 +5,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 /*
  * Image-based demo of the Nest3D Interactive VR sales tool, built from the
- * real Lalji Luxuriya renders. It copies the layout of the Unreal app
- * (top menu, camera presets, hotspots, tower / floor / unit picker,
- * time of day) so visitors get a feel for the real tool in the browser.
- * Tower, floor and unit data are SAMPLE values until real data arrives.
+ * Lalji Luxuriya renders. It copies the layout of the Unreal app (top menu,
+ * camera presets with fly-in moves, hotspots, tower / floor / unit picker,
+ * time of day, finish switching) so visitors get a feel for the real tool
+ * in the browser.
+ *
+ * The aerial, day and dusk renders are Nest3D's own. The dusk and night
+ * aerials, the sample-flat interiors and the camera clips were made from
+ * those renders with Higgsfield. Each clip is reversed so it ends near the
+ * still, then cross-fades to it. Tower, floor and unit data are SAMPLE.
  */
 
 type Time = "day" | "dusk" | "night";
-type ViewId = "aerial" | "street" | "evening";
+type ViewId = "aerial" | "street" | "evening" | "flat";
+type Finish = "oak" | "marble" | "walnut";
 type Status = "av" | "hd" | "bk";
 
 const WA = "https://wa.me/919107599075";
+const DIR = "/demo/lalji/";
 
 const TOWERS = [
   { id: "A1", fl: 24, ty: "3 BHK", per: 4, x: 75, y: 21 },
@@ -32,10 +39,35 @@ const AMENITIES = [
   { id: "bridge", label: "Skybridge between towers", x: 55.5, y: 15.5 },
 ];
 
-const VIEWS: { id: ViewId; label: string; src: string; thumb: string; alt: string }[] = [
-  { id: "aerial", label: "Masterplan", src: "/demo/lalji/aerial.jpg", thumb: "/demo/lalji/aerial-thumb.jpg", alt: "Aerial view of Lalji Luxuriya towers A1, A2, A3, B and C around a central courtyard" },
-  { id: "street", label: "Street view", src: "/demo/lalji/day.jpg", thumb: "/demo/lalji/day-thumb.jpg", alt: "Lalji Luxuriya towers from the main road in daylight" },
-  { id: "evening", label: "Skybridge view", src: "/demo/lalji/dusk.jpg", thumb: "/demo/lalji/dusk-thumb.jpg", alt: "Lalji Luxuriya towers and skybridge at dusk with lit windows" },
+const FINISHES: { id: Finish; label: string; text: string }[] = [
+  { id: "oak", label: "Oak and ivory", text: "Light oak floor, warm white walls" },
+  { id: "marble", label: "Marble and grey", text: "Italian marble, cool grey walls" },
+  { id: "walnut", label: "Walnut and sage", text: "Walnut herringbone, sage walls" },
+];
+
+const FLAT_PINS = [
+  { id: "floor", label: "Flooring: pick a finish to change it", x: 40, y: 88 },
+  { id: "balcony", label: "Balcony with open city view", x: 52, y: 45 },
+  { id: "tv", label: "Feature TV wall", x: 15, y: 40 },
+];
+
+// Every picture the demo can show, stacked and cross-faded.
+const SHOTS: { key: string; src: string; alt: string; clip?: string }[] = [
+  { key: "aerial-day", src: "aerial.jpg", alt: "Aerial view of Lalji Luxuriya towers A1, A2, A3, B and C around a central courtyard", clip: "clip-aerial.mp4" },
+  { key: "aerial-dusk", src: "aerial-dusk.jpg", alt: "Aerial view of the towers at golden hour" },
+  { key: "aerial-night", src: "aerial-night.jpg", alt: "Aerial view of the towers at night with lit windows" },
+  { key: "street", src: "day.jpg", alt: "Lalji Luxuriya towers from the main road in daylight" },
+  { key: "evening", src: "dusk.jpg", alt: "Lalji Luxuriya towers and skybridge at dusk", clip: "clip-dusk.mp4" },
+  { key: "flat-oak", src: "flat-oak.jpg", alt: "Sample flat living room with oak floor", clip: "clip-flat.mp4" },
+  { key: "flat-marble", src: "flat-marble.jpg", alt: "Sample flat living room with marble floor" },
+  { key: "flat-walnut", src: "flat-walnut.jpg", alt: "Sample flat living room with walnut floor" },
+];
+
+const VIEWS: { id: ViewId; label: string; thumb: string }[] = [
+  { id: "aerial", label: "Masterplan", thumb: "aerial-thumb.jpg" },
+  { id: "street", label: "Street view", thumb: "day-thumb.jpg" },
+  { id: "evening", label: "Skybridge view", thumb: "dusk-thumb.jpg" },
+  { id: "flat", label: "Sample flat", thumb: "flat-oak-thumb.jpg" },
 ];
 
 const FACING = ["East", "North", "West", "South"];
@@ -49,18 +81,35 @@ function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"], v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+function shotKey(view: ViewId, time: Time, finish: Finish) {
+  if (view === "aerial") return `aerial-${time}`;
+  if (view === "flat") return `flat-${finish}`;
+  if (view === "street") return time === "day" ? "street" : "evening";
+  return "evening";
+}
 
 export default function SalesToolDemo() {
   const [started, setStarted] = useState(false);
   const [view, setView] = useState<ViewId>("aerial");
   const [time, setTime] = useState<Time>("day");
+  const [finish, setFinish] = useState<Finish>("oak");
   const [tower, setTower] = useState<Tower | null>(null);
   const [floor, setFloor] = useState(12);
   const [unit, setUnit] = useState<number | null>(null);
-  const [amenity, setAmenity] = useState<string | null>(null);
+  const [pin, setPin] = useState<string | null>(null);
   const [full, setFull] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const floors = useRef<HTMLDivElement>(null);
+  const videos = useRef<Record<string, HTMLVideoElement | null>>({});
+
+  const shown = shotKey(view, time, finish);
+
+  useEffect(() => {
+    const onFs = () => setFull(document.fullscreenElement === root.current);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
 
   useEffect(() => {
     const list = floors.current;
@@ -68,14 +117,18 @@ export default function SalesToolDemo() {
     if (list && el) list.scrollTop = el.offsetTop - list.offsetTop - list.clientHeight / 2 + el.clientHeight / 2;
   }, [tower, floor]);
 
-  // Dusk and night in street view use the real dusk render.
-  const shown: ViewId = view === "street" && time !== "day" ? "evening" : view;
-
-  useEffect(() => {
-    const onFs = () => setFull(document.fullscreenElement === root.current);
-    document.addEventListener("fullscreenchange", onFs);
-    return () => document.removeEventListener("fullscreenchange", onFs);
-  }, []);
+  // Camera presets "fly in": the clip ends on the exact still, which then takes over.
+  function fly(key: string) {
+    const v = videos.current[key];
+    Object.values(videos.current).forEach((o) => o && o !== v && o.pause());
+    if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPlaying(null);
+      return;
+    }
+    v.currentTime = 0;
+    setPlaying(key);
+    v.play().catch(() => setPlaying(null));
+  }
 
   const available = useMemo(() => {
     if (!tower) return 0;
@@ -84,25 +137,41 @@ export default function SalesToolDemo() {
     return a;
   }, [tower]);
 
+  function start() {
+    setStarted(true);
+    fly(shown);
+  }
   function pickTower(t: Tower) {
     setStarted(true);
-    setView("aerial");
-    setAmenity(null);
+    setPin(null);
     setTower(t);
     setFloor(Math.min(12, t.fl));
     setUnit(null);
   }
   function pickView(v: ViewId) {
     setStarted(true);
+    setPin(null);
+    let t = time;
+    if (v === "evening" && time === "day") t = "dusk";
+    if (v === "street" && time !== "day") t = "day";
+    if (v === "street" || v === "evening") setTower(null);
+    const f = v === "flat" && view !== "flat" ? "oak" : finish;
+    setTime(t);
+    setFinish(f);
     setView(v);
-    if (v === "evening" && time === "day") setTime("dusk");
-    if (v === "street" && time !== "day") setTime("day");
-    if (v !== "aerial") setAmenity(null);
+    const key = shotKey(v, t, f);
+    if (key !== shown) fly(key);
   }
   function pickTime(t: Time) {
     setStarted(true);
     setTime(t);
+    setPlaying(null);
     if (view === "evening" && t === "day") setView("street");
+  }
+  function pickFinish(f: Finish) {
+    setStarted(true);
+    setFinish(f);
+    setPlaying(null);
   }
   function toggleFull() {
     const el = root.current;
@@ -117,11 +186,12 @@ export default function SalesToolDemo() {
   const waText = encodeURIComponent(
     unitNo ? `Hi Nest3D, I tried the Lalji Luxuriya demo (home ${unitNo}). I want a sales tool like this for my project.` : "Hi Nest3D, I tried the Lalji Luxuriya sales tool demo. I want one for my project.",
   );
+  const pins = view === "aerial" ? AMENITIES : view === "flat" ? FLAT_PINS : [];
+  const moving = playing === shown;
 
   return (
     <div ref={root} className={`st ${full ? "st-full" : ""}`} data-time={time} data-view={shown}>
       <div className="st-stage">
-        {/* Top bar, like the Unreal app */}
         <div className="st-top">
           <div className="st-brand">
             <b>LALJI LUXURIYA</b>
@@ -134,84 +204,121 @@ export default function SalesToolDemo() {
               </button>
             ))}
           </div>
-          <div className="st-seg" role="group" aria-label="Time of day">
-            {(["day", "dusk", "night"] as Time[]).map((t) => (
-              <button key={t} className={time === t ? "on" : ""} aria-pressed={time === t} onClick={() => pickTime(t)}>
-                {t[0].toUpperCase() + t.slice(1)}
-              </button>
-            ))}
-          </div>
+          {view === "flat" ? (
+            <div className="st-seg" role="group" aria-label="Finish">
+              {FINISHES.map((f) => (
+                <button key={f.id} className={finish === f.id ? "on" : ""} aria-pressed={finish === f.id} onClick={() => pickFinish(f.id)}>
+                  {f.label.split(" ")[0]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="st-seg" role="group" aria-label="Time of day">
+              {(["day", "dusk", "night"] as Time[]).map((t) => (
+                <button key={t} className={time === t ? "on" : ""} aria-pressed={time === t} onClick={() => pickTime(t)}>
+                  {t[0].toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="st-view">
-          <div className={`st-scene ${tower ? "shift" : ""}`}>
-        {VIEWS.map((v) => (
-          <div key={v.id} className={`st-shot ${shown === v.id ? "on" : ""}`} aria-hidden={shown !== v.id}>
-            <Image src={v.src} alt={v.alt} fill sizes="(max-width: 1340px) 100vw, 1280px" priority={v.id === "aerial"} />
-          </div>
-        ))}
-        <div className="st-grade" aria-hidden="true" />
-
-        {/* Hotspots on the masterplan */}
-        {shown === "aerial" && (
-          <div className="st-pins">
-            {TOWERS.map((t) => (
-              <button
-                key={t.id}
-                className={`st-pin ${tower?.id === t.id ? "on" : ""}`}
-                style={{ left: `${t.x}%`, top: `${t.y}%` }}
-                onClick={() => pickTower(t)}
-                aria-label={`Tower ${t.id}`}
-              >
-                <span className="st-pin-tag">{t.id}</span>
-              </button>
+          <div className={`st-scene ${tower && view === "aerial" ? "shift" : ""}`}>
+            {SHOTS.map((s) => (
+              <div key={s.key} className={`st-shot ${shown === s.key ? "on" : ""}`} aria-hidden={shown !== s.key}>
+                <Image src={DIR + s.src} alt={s.alt} fill sizes="(max-width: 1340px) 100vw, 1280px" priority={s.key === "aerial-day"} />
+                {s.clip && (
+                  <video
+                    ref={(el) => { videos.current[s.key] = el; }}
+                    className={playing === s.key ? "st-moving" : ""}
+                    src={DIR + s.clip}
+                    muted
+                    playsInline
+                    preload={s.key === "aerial-day" ? "auto" : "metadata"}
+                    onTimeUpdate={(e) => {
+                      // Start the cross-fade to the still a little before the move ends.
+                      const v = e.currentTarget;
+                      if (v.duration && v.currentTime > v.duration - 0.8) setPlaying((p) => (p === s.key ? null : p));
+                    }}
+                    onEnded={() => setPlaying((p) => (p === s.key ? null : p))}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
             ))}
-            {AMENITIES.map((a) => (
-              <button
-                key={a.id}
-                className={`st-dot ${amenity === a.id ? "on" : ""}`}
-                style={{ left: `${a.x}%`, top: `${a.y}%` }}
-                onClick={() => { setStarted(true); setAmenity(amenity === a.id ? null : a.id); }}
-                aria-label={a.label}
-              >
-                <i />
-                {amenity === a.id && <span className="st-dot-tip">{a.label}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+            <div className="st-grade" aria-hidden="true" />
 
+            {!moving && view === "aerial" && (
+              <div className="st-pins">
+                {TOWERS.map((t) => (
+                  <button
+                    key={t.id}
+                    className={`st-pin ${tower?.id === t.id ? "on" : ""}`}
+                    style={{ left: `${t.x}%`, top: `${t.y}%` }}
+                    onClick={() => pickTower(t)}
+                    aria-label={`Tower ${t.id}`}
+                  >
+                    <span className="st-pin-tag">{t.id}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!moving && pins.length > 0 && (
+              <div className="st-pins">
+                {pins.map((a) => (
+                  <button
+                    key={a.id}
+                    className={`st-dot ${pin === a.id ? "on" : ""}`}
+                    style={{ left: `${a.x}%`, top: `${a.y}%` }}
+                    onClick={() => { setStarted(true); setPin(pin === a.id ? null : a.id); }}
+                    aria-label={a.label}
+                  >
+                    <i />
+                    {pin === a.id && <span className="st-dot-tip">{a.label}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-        {/* Camera presets */}
-        <div className="st-cams" aria-label="Camera presets">
-          {VIEWS.map((v) => (
-            <button key={v.id} className={shown === v.id ? "on" : ""} onClick={() => pickView(v.id)} aria-label={v.label}>
-              <Image src={v.thumb} alt="" width={160} height={90} />
-              <span>{v.label}</span>
+          {view === "flat" ? (
+            <div className="st-cams st-finishes" aria-label="Finishes">
+              {FINISHES.map((f) => (
+                <button key={f.id} className={finish === f.id ? "on" : ""} onClick={() => pickFinish(f.id)} aria-label={`${f.label}: ${f.text}`}>
+                  <Image src={`${DIR}flat-${f.id}-thumb.jpg`} alt="" width={160} height={90} />
+                  <span>{f.label}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="st-cams" aria-label="Camera presets">
+              {VIEWS.map((v) => (
+                <button key={v.id} className={view === v.id ? "on" : ""} onClick={() => pickView(v.id)} aria-label={v.label}>
+                  <Image src={DIR + v.thumb} alt="" width={160} height={90} />
+                  <span>{v.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="st-corner">
+            <span className="st-live">{view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
+            <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
+              {full ? "✕" : "⤢"}
             </button>
-          ))}
+          </div>
+
+          {!started && (
+            <button className="st-intro" onClick={start}>
+              <span className="st-play" aria-hidden="true">▶</span>
+              <b>Try the sales tool</b>
+              <span>Tap a tower, pick a floor and a home, switch day and night, change the finishes.</span>
+            </button>
+          )}
         </div>
 
-        <div className="st-corner">
-          <span className="st-live">Demo · Lalji Luxuriya by Nest3D</span>
-          <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
-            {full ? "✕" : "⤢"}
-          </button>
-        </div>
-
-        {!started && (
-          <button className="st-intro" onClick={() => setStarted(true)}>
-            <span className="st-play" aria-hidden="true">▶</span>
-            <b>Try the sales tool</b>
-            <span>Tap a tower, pick a floor and a home, switch day and night.</span>
-          </button>
-        )}
-
-        </div>
-
-        {/* Tower panel */}
-        {tower && (
+        {tower && view === "aerial" && (
           <aside className="st-panel" aria-label={`Tower ${tower.id} details`}>
             <div className="st-panel-head">
               <div>
@@ -240,7 +347,7 @@ export default function SalesToolDemo() {
               })}
             </div>
             <span className="st-k">Homes on the {ordinal(floor)} floor</span>
-            <div className={`st-units u${tower.per}`}>
+            <div className="st-units">
               {Array.from({ length: tower.per }, (_, i) => i + 1).map((u) => {
                 const st = status(tower.id, floor, u);
                 return (
@@ -259,7 +366,7 @@ export default function SalesToolDemo() {
                 </span>
                 <span>{floor > 14 ? "Open city view" : "Courtyard and garden view"} · {STATUS_LABEL[unitStatus]}</span>
                 <div className="st-unit-acts">
-                  <button onClick={() => pickView(time === "day" ? "street" : "evening")}>View from outside</button>
+                  <button onClick={() => pickView("flat")}>Walk inside</button>
                   <a href={`${WA}?text=${waText}`} target="_blank" rel="noopener">Enquire</a>
                 </div>
               </div>
