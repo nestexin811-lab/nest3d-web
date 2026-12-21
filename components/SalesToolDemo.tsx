@@ -117,6 +117,7 @@ export default function SalesToolDemo() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [stop, setStop] = useState(0);
   const [walking, setWalking] = useState(false);
+  const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
   const walker = useRef<HTMLVideoElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const floors = useRef<HTMLDivElement>(null);
@@ -344,8 +345,23 @@ export default function SalesToolDemo() {
 
           {view === "walk" && (
             <div className="st-walk" aria-label="Walk-through">
+              {/* Click the floor to walk, like the Unreal app: the lower part of the view is the floor. */}
               {!walking && stop < STOPS.length - 1 && (
-                <button className="st-go" onClick={() => step(1)} aria-label={`Walk to ${STOPS[stop + 1].label}`}>
+                <div
+                  className="st-floor"
+                  onPointerMove={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setRing({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+                  }}
+                  onPointerLeave={() => setRing(null)}
+                  onClick={() => { setRing(null); step(1); }}
+                  aria-hidden="true"
+                >
+                  {ring && <i className="st-ring" style={{ left: `${ring.x}%`, top: `${ring.y}%`, transform: `translate(-50%, -50%) scale(${0.55 + ring.y / 180})` }} />}
+                </div>
+              )}
+              {!walking && stop < STOPS.length - 1 && (
+                <button className="st-go" onClick={() => step(1)} title="Or click anywhere on the floor" aria-label={`Walk to ${STOPS[stop + 1].label}`}>
                   <span aria-hidden="true">⌃</span>
                   <b>{STOPS[stop + 1].label}</b>
                 </button>
@@ -388,7 +404,7 @@ export default function SalesToolDemo() {
           )}
 
           <div className="st-corner">
-            <span className="st-live">{view === "walk" ? STOPS[stop].text : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
+            <span className="st-live">{view === "walk" ? (stop < STOPS.length - 1 ? `${STOPS[stop].text} · click the floor to walk` : STOPS[stop].text) : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
             <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
               {full ? "✕" : "⤢"}
             </button>

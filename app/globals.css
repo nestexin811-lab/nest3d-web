@@ -402,3 +402,7 @@ textarea.input { min-height: 120px; resize: vertical; }
   .st-go { bottom: 20%; }
 }
 @media (prefers-reduced-motion: reduce) { .st-go span { animation: none; } }
+.st-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; cursor: pointer; }
+.st-ring { position: absolute; width: 90px; height: 34px; border-radius: 50%; border: 3px solid rgba(243, 241, 236, .9); background: radial-gradient(closest-side, rgba(200, 135, 90, .45), rgba(200, 135, 90, .08)); box-shadow: 0 0 18px rgba(200, 135, 90, .6); pointer-events: none; }
+.st-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 4px; margin: -2px 0 0 -5px; border-radius: 50%; background: var(--white); }
+@media (hover: none) { .st-floor { cursor: default; } }
