@@ -327,7 +327,7 @@ export default function SalesToolDemo() {
       <div className="st-stage">
         <div className="st-top">
           <div className="st-brand">
-            <b>LALJI LUXURIYA</b>
+            <b>LUXURIYA</b>
             <span>Interactive sales tool</span>
           </div>
           <div className="st-tabs" role="tablist" aria-label="Camera">
@@ -514,7 +514,7 @@ export default function SalesToolDemo() {
             ))}
             <div className="st-show-shade" aria-hidden="true" />
             <div className="st-show-top">
-              <b className={serif.className}>LALJI LUXURIYA</b>
+              <b className={serif.className}>LUXURIYA</b>
               <nav aria-label="Showcase">
                 <button onClick={() => openTool("aerial")}>Residences</button>
                 <button onClick={() => openTool("walk")}>Walk-through</button>
