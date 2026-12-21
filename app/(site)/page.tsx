@@ -118,7 +118,7 @@ export default async function Home() {
           <div className="btn-row mt-32" style={{ alignItems: "center" }}>
             <Link href="/interactive-vr" className="btn btn-primary">See the VR sales tool</Link>
             <Link href={s.bookCallUrl} className="btn btn-secondary">Book a live demo</Link>
-            <p className="small muted">A browser preview of our Unreal Engine tool, made from the Lalji Luxuriya renders.</p>
+            <p className="small muted">Liked the preview? The real tool runs in Unreal Engine, at full quality. Book a live demo and walk through your own project.</p>
           </div>
         </div>
       </section>
