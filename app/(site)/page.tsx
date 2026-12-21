@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SalesToolDemo from "@/components/SalesToolDemo";
 import Embed360 from "@/components/Embed360";
 import VideoEmbed from "@/components/VideoEmbed";
 import { CtaBand, Logos, Media, ProjectCard, Quote, SectionHead } from "@/components/ui";
@@ -99,23 +100,25 @@ export default async function Home() {
 
       {/* Interactive VR */}
       <section className="section dark">
-        <div className="wrap split">
-          <div>
-            <span className="eyebrow">Interactive VR sales tool</span>
-            <h2 className="h2">Let buyers walk through the flat before the first brick is laid.</h2>
-            <ul className="dash">
-              <li>Walk every room at true scale on a VR headset, tablet or phone</li>
-              <li>Switch flooring, colours and furniture while the buyer watches</li>
-              <li>Show the real view from each floor and each balcony</li>
-            </ul>
-            <div className="btn-row mt-32">
-              <Link href="/interactive-vr" className="btn btn-primary">See the VR sales tool</Link>
-              <Link href={s.bookCallUrl} className="btn btn-secondary">Book a live demo</Link>
+        <div className="wrap">
+          <div className="vr-demo-head">
+            <div>
+              <span className="eyebrow">Interactive VR sales tool</span>
+              <h2 className="h2">Let buyers walk through the flat before the first brick is laid.</h2>
+            </div>
+            <div>
+              <ul className="dash" style={{ marginTop: 0 }}>
+                <li>Walk every room at true scale on a VR headset, tablet or phone</li>
+                <li>Switch flooring, colours and furniture while the buyer watches</li>
+                <li>Show the real view from each floor and each balcony</li>
+              </ul>
             </div>
           </div>
-          {/* Placeholder: the live 3D model showcase will be added here later */}
-          <div className="showcase-ph" role="img" aria-label="3D model showcase coming soon">
-            <p>[3D model showcase coming soon]<br />Live 3D on the website: drag to rotate.</p>
+          <SalesToolDemo />
+          <div className="btn-row mt-32" style={{ alignItems: "center" }}>
+            <Link href="/interactive-vr" className="btn btn-primary">See the VR sales tool</Link>
+            <Link href={s.bookCallUrl} className="btn btn-secondary">Book a live demo</Link>
+            <p className="small muted">A browser preview of our Unreal Engine tool, made from the Lalji Luxuriya renders.</p>
           </div>
         </div>
       </section>
