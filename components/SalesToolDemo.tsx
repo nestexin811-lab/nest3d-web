@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
  */
 
 type Time = "day" | "dusk" | "night";
-type ViewId = "aerial" | "street" | "evening" | "flat";
+type ViewId = "aerial" | "street" | "evening" | "flat" | "walk";
 type Finish = "oak" | "marble" | "walnut";
 type Status = "av" | "hd" | "bk";
 
@@ -59,6 +59,10 @@ const SHOTS: { key: string; src: string; alt: string; clip?: string }[] = [
   { key: "street", src: "day.jpg", alt: "Lalji Luxuriya towers from the main road in daylight" },
   { key: "evening", src: "dusk.jpg", alt: "Lalji Luxuriya towers and skybridge at dusk", clip: "clip-dusk.mp4" },
   { key: "flat-oak", src: "flat-oak.jpg", alt: "Sample flat living room with oak floor", clip: "clip-flat.mp4" },
+  { key: "walk-gate", src: "walk-gate.jpg", alt: "Entrance plaza with a water feature and the towers behind" },
+  { key: "walk-court", src: "walk-court.jpg", alt: "Landscaped courtyard between the towers" },
+  { key: "walk-lobby", src: "walk-lobby.jpg", alt: "Double-height tower lobby" },
+  { key: "walk-balcony", src: "walk-balcony.jpg", alt: "Balcony looking over the city" },
   { key: "flat-marble", src: "flat-marble.jpg", alt: "Sample flat living room with marble floor" },
   { key: "flat-walnut", src: "flat-walnut.jpg", alt: "Sample flat living room with walnut floor" },
 ];
@@ -68,6 +72,17 @@ const VIEWS: { id: ViewId; label: string; thumb: string }[] = [
   { id: "street", label: "Street view", thumb: "day-thumb.jpg" },
   { id: "evening", label: "Skybridge view", thumb: "dusk-thumb.jpg" },
   { id: "flat", label: "Sample flat", thumb: "flat-oak-thumb.jpg" },
+  { id: "walk", label: "Walk-through", thumb: "walk-gate-thumb.jpg" },
+];
+
+// Walk-through: stops joined by clips that start and end on the stills.
+// clip i walks from stop i-1 to stop i; walk-0 flies from the masterplan to the gate.
+const STOPS = [
+  { id: "gate", label: "Entrance", shot: "walk-gate", text: "Main gate and water court" },
+  { id: "court", label: "Courtyard", shot: "walk-court", text: "Central landscaped courtyard" },
+  { id: "lobby", label: "Lobby", shot: "walk-lobby", text: "Double-height entrance lobby" },
+  { id: "flat", label: "Living room", shot: "flat-oak", text: "Sample flat, living and dining" },
+  { id: "balcony", label: "Balcony", shot: "walk-balcony", text: "Balcony with the city view" },
 ];
 
 const FACING = ["East", "North", "West", "South"];
@@ -81,7 +96,8 @@ function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"], v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
-function shotKey(view: ViewId, time: Time, finish: Finish) {
+function shotKey(view: ViewId, time: Time, finish: Finish, stop = 0) {
+  if (view === "walk") return STOPS[stop].shot;
   if (view === "aerial") return `aerial-${time}`;
   if (view === "flat") return `flat-${finish}`;
   if (view === "street") return time === "day" ? "street" : "evening";
@@ -99,17 +115,31 @@ export default function SalesToolDemo() {
   const [pin, setPin] = useState<string | null>(null);
   const [full, setFull] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const [stop, setStop] = useState(0);
+  const [walking, setWalking] = useState(false);
+  const walker = useRef<HTMLVideoElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const floors = useRef<HTMLDivElement>(null);
   const videos = useRef<Record<string, HTMLVideoElement | null>>({});
 
-  const shown = shotKey(view, time, finish);
+  const shown = shotKey(view, time, finish, stop);
 
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
+
+  useEffect(() => {
+    if (view !== "walk") return;
+    const el = root.current;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); step(1); }
+      if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    };
+    el?.addEventListener("keydown", onKey);
+    return () => el?.removeEventListener("keydown", onKey);
+  });
 
   useEffect(() => {
     const list = floors.current;
@@ -128,6 +158,27 @@ export default function SalesToolDemo() {
     v.currentTime = 0;
     setPlaying(key);
     v.play().catch(() => setPlaying(null));
+  }
+
+  // Play one walk clip (forward, or the reversed copy to go back), then land on the stop's still.
+  function walkTo(target: number, clip: string | null) {
+    const v = walker.current;
+    setPin(null);
+    if (!clip || !v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setStop(target);
+      return;
+    }
+    v.src = DIR + clip;
+    setWalking(true);
+    v.onplaying = () => setStop(target);
+    v.onended = () => setWalking(false);
+    v.play().catch(() => { setStop(target); setWalking(false); });
+  }
+  function step(d: 1 | -1) {
+    if (walking) return;
+    const t = stop + d;
+    if (t < 0 || t >= STOPS.length) return;
+    walkTo(t, d > 0 ? `walk-${t}.mp4` : `walk-${stop}-back.mp4`);
   }
 
   const available = useMemo(() => {
@@ -150,6 +201,13 @@ export default function SalesToolDemo() {
   }
   function pickView(v: ViewId) {
     setStarted(true);
+    if (v === "walk") {
+      if (view === "walk") return;
+      setTower(null);
+      setView("walk");
+      walkTo(0, view === "aerial" && time === "day" ? "walk-0.mp4" : null);
+      return;
+    }
     setPin(null);
     let t = time;
     if (v === "evening" && time === "day") t = "dusk";
@@ -204,7 +262,7 @@ export default function SalesToolDemo() {
               </button>
             ))}
           </div>
-          {view === "flat" ? (
+          {view === "walk" ? null : view === "flat" ? (
             <div className="st-seg" role="group" aria-label="Finish">
               {FINISHES.map((f) => (
                 <button key={f.id} className={finish === f.id ? "on" : ""} aria-pressed={finish === f.id} onClick={() => pickFinish(f.id)}>
@@ -282,7 +340,34 @@ export default function SalesToolDemo() {
             )}
           </div>
 
-          {view === "flat" ? (
+          <video ref={walker} className={`st-walker ${walking ? "on" : ""}`} muted playsInline aria-hidden="true" />
+
+          {view === "walk" && (
+            <div className="st-walk" aria-label="Walk-through">
+              {!walking && stop < STOPS.length - 1 && (
+                <button className="st-go" onClick={() => step(1)} aria-label={`Walk to ${STOPS[stop + 1].label}`}>
+                  <span aria-hidden="true">⌃</span>
+                  <b>{STOPS[stop + 1].label}</b>
+                </button>
+              )}
+              <div className="st-route">
+                <button className="st-icon" onClick={() => step(-1)} disabled={walking || stop === 0} aria-label="Walk back">‹</button>
+                <ol>
+                  {STOPS.map((x, i) => (
+                    <li key={x.id} className={i === stop ? "on" : i < stop ? "done" : ""}>
+                      <button onClick={() => !walking && i !== stop && walkTo(i, Math.abs(i - stop) === 1 ? (i > stop ? `walk-${i}.mp4` : `walk-${stop}-back.mp4`) : null)} aria-current={i === stop}>
+                        <i />
+                        <span>{x.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <button className="st-icon" onClick={() => step(1)} disabled={walking || stop === STOPS.length - 1} aria-label="Walk forward">›</button>
+              </div>
+            </div>
+          )}
+
+          {view === "walk" ? null : view === "flat" ? (
             <div className="st-cams st-finishes" aria-label="Finishes">
               {FINISHES.map((f) => (
                 <button key={f.id} className={finish === f.id ? "on" : ""} onClick={() => pickFinish(f.id)} aria-label={`${f.label}: ${f.text}`}>
@@ -303,7 +388,7 @@ export default function SalesToolDemo() {
           )}
 
           <div className="st-corner">
-            <span className="st-live">{view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
+            <span className="st-live">{view === "walk" ? STOPS[stop].text : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
             <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
               {full ? "✕" : "⤢"}
             </button>
@@ -313,7 +398,7 @@ export default function SalesToolDemo() {
             <button className="st-intro" onClick={start}>
               <span className="st-play" aria-hidden="true">▶</span>
               <b>Try the sales tool</b>
-              <span>Tap a tower, pick a floor and a home, switch day and night, change the finishes.</span>
+              <span>Tap a tower, pick a home, switch day and night, change the finishes or take the walk-through.</span>
             </button>
           )}
         </div>
