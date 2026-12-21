@@ -386,7 +386,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .st-go b { font: 600 14px/1.2 var(--head); margin-top: 6px; }
 .st-go:hover span { background: var(--copper); color: var(--ink); }
 @keyframes st-bob { 50% { transform: translateY(-6px); } }
-.st-route { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: rgba(14, 15, 17, .72); border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; padding: 4px 6px; backdrop-filter: blur(10px); }
+.st-route { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; background: rgba(14, 15, 17, .72); border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; padding: 4px 6px; backdrop-filter: blur(10px); }
 .st-route .st-icon { font-size: 20px; line-height: 1; }
 .st-route .st-icon:disabled { opacity: .35; cursor: default; }
 .st-route ol { display: flex; list-style: none; margin: 0; padding: 0; }
@@ -406,3 +406,18 @@ textarea.input { min-height: 120px; resize: vertical; }
 .st-ring { position: absolute; width: 90px; height: 34px; border-radius: 50%; border: 3px solid rgba(243, 241, 236, .9); background: radial-gradient(closest-side, rgba(200, 135, 90, .45), rgba(200, 135, 90, .08)); box-shadow: 0 0 18px rgba(200, 135, 90, .6); pointer-events: none; }
 .st-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 4px; margin: -2px 0 0 -5px; border-radius: 50%; background: var(--white); }
 @media (hover: none) { .st-floor { cursor: default; } }
+
+/* Auto tour */
+.st-tourvid { z-index: 6; }
+.st-tour { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.st-tour > button { pointer-events: auto; }
+.st-cap { position: absolute; left: 24px; bottom: 44px; max-width: 70%; margin: 0; font: 600 clamp(18px, 2.4vw, 30px)/1.15 var(--head); color: var(--white); text-shadow: 0 2px 16px rgba(0, 0, 0, .6); animation: st-cap .7s ease both; }
+.st-cap span { display: block; font: 600 11px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--copper); margin-bottom: 8px; }
+@keyframes st-cap { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.st-tour-bar { position: absolute; left: 24px; right: 24px; bottom: 24px; height: 3px; background: rgba(255, 255, 255, .2); border-radius: 2px; overflow: hidden; }
+.st-tour-bar i { display: block; height: 100%; background: var(--copper); transition: width .25s linear; }
+.st-skip { position: absolute; right: 16px; top: 16px; min-height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(14, 15, 17, .7); color: var(--white); cursor: pointer; font-size: 13px; font-weight: 600; backdrop-filter: blur(8px); }
+.st-skip:hover { background: var(--copper); color: var(--ink); border-color: var(--copper); }
+.st-chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(14, 15, 17, .7); color: var(--white); cursor: pointer; font-size: 13px; }
+.st-chip:hover { border-color: var(--copper); }
+@media (max-width: 560px) { .st-cap { left: 12px; bottom: 30px; font-size: 16px; } .st-tour-bar { left: 12px; right: 12px; bottom: 14px; } }

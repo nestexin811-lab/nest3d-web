@@ -85,6 +85,18 @@ const STOPS = [
   { id: "balcony", label: "Balcony", shot: "walk-balcony", text: "Balcony with the city view" },
 ];
 
+// Auto tour: one continuous film (orbit, fly down, walk in to the balcony) made by
+// joining the clips above. Each part is about 5 s; captions follow it.
+const TOUR = [
+  "Lalji Luxuriya · towers A1 to C",
+  "Flying down to the main gate",
+  "Through the water court to the gardens",
+  "Into the double-height lobby",
+  "Up to a sample flat",
+  "Out to the balcony and the city view",
+];
+const TOUR_PART = 5.04;
+
 const FACING = ["East", "North", "West", "South"];
 const STATUS_LABEL: Record<Status, string> = { av: "Available", hd: "On hold", bk: "Booked" };
 
@@ -118,6 +130,10 @@ export default function SalesToolDemo() {
   const [stop, setStop] = useState(0);
   const [walking, setWalking] = useState(false);
   const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
+  const [touring, setTouring] = useState(false);
+  const [tourT, setTourT] = useState(0);
+  const tour = useRef<HTMLVideoElement>(null);
+  const autoDone = useRef(false);
   const walker = useRef<HTMLVideoElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const floors = useRef<HTMLDivElement>(null);
@@ -129,6 +145,21 @@ export default function SalesToolDemo() {
     const onFs = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", onFs);
     return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  // Start the auto tour by itself the first time the demo scrolls into view.
+  useEffect(() => {
+    const el = root.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver((es) => {
+      if (es[0].isIntersecting && !autoDone.current) {
+        autoDone.current = true;
+        playTour();
+      }
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -175,6 +206,27 @@ export default function SalesToolDemo() {
     v.onended = () => setWalking(false);
     v.play().catch(() => { setStop(target); setWalking(false); });
   }
+  function playTour() {
+    const v = tour.current;
+    if (!v) return;
+    setPin(null);
+    setTower(null);
+    v.currentTime = 0;
+    v.play().then(() => setTouring(true)).catch(() => setTouring(false));
+  }
+  // Leave the tour where it is: during the walk part, land on the nearest walk stop.
+  function endTour(finished: boolean) {
+    const v = tour.current;
+    if (!v) return;
+    v.pause();
+    setTouring(false);
+    setStarted(true);
+    const part = finished ? TOUR.length - 1 : Math.floor(v.currentTime / TOUR_PART);
+    if (part <= 0) { setView("aerial"); return; }
+    setView("walk");
+    setStop(Math.min(part - 1, STOPS.length - 1));
+  }
+
   function step(d: 1 | -1) {
     if (walking) return;
     const t = stop + d;
@@ -342,6 +394,27 @@ export default function SalesToolDemo() {
           </div>
 
           <video ref={walker} className={`st-walker ${walking ? "on" : ""}`} muted playsInline aria-hidden="true" />
+          <video
+            ref={tour}
+            className={`st-walker st-tourvid ${touring ? "on" : ""}`}
+            src={`${DIR}tour.mp4`}
+            muted
+            playsInline
+            preload="metadata"
+            onTimeUpdate={(e) => setTourT(e.currentTarget.currentTime)}
+            onEnded={() => endTour(true)}
+            aria-hidden="true"
+          />
+          {touring && (
+            <div className="st-tour">
+              <p key={Math.min(Math.floor(tourT / TOUR_PART), TOUR.length - 1)} className="st-cap">
+                <span>Auto tour</span>
+                {TOUR[Math.min(Math.floor(tourT / TOUR_PART), TOUR.length - 1)]}
+              </p>
+              <div className="st-tour-bar"><i style={{ width: `${Math.min(100, (tourT / (TOUR.length * TOUR_PART)) * 100)}%` }} /></div>
+              <button className="st-skip" onClick={() => endTour(false)}>Explore it yourself</button>
+            </div>
+          )}
 
           {view === "walk" && (
             <div className="st-walk" aria-label="Walk-through">
@@ -405,12 +478,15 @@ export default function SalesToolDemo() {
 
           <div className="st-corner">
             <span className="st-live">{view === "walk" ? (stop < STOPS.length - 1 ? `${STOPS[stop].text} · click the floor to walk` : STOPS[stop].text) : view === "flat" ? FINISHES.find((f) => f.id === finish)?.text : "Demo · Lalji Luxuriya by Nest3D"}</span>
+            {!touring && (
+              <button className="st-chip" onClick={playTour}>▶ Auto tour</button>
+            )}
             <button className="st-icon" onClick={toggleFull} aria-label={full ? "Exit full screen" : "Full screen"}>
               {full ? "✕" : "⤢"}
             </button>
           </div>
 
-          {!started && (
+          {!started && !touring && (
             <button className="st-intro" onClick={start}>
               <span className="st-play" aria-hidden="true">▶</span>
               <b>Try the sales tool</b>
